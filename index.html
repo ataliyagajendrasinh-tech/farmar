@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <title>ગજેન્દ્ર ટ્રેક્ટર હિસાબ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style> .tab-content { display: none; } .active { display: block; } </style>
+</head>
+<body class="p-4 bg-light">
+    <div class="container bg-white p-4 shadow rounded">
+        <h2 class="text-center">ટ્રેક્ટર હિસાબ પોર્ટલ</h2>
+        
+        <div class="btn-group w-100 mb-3">
+            <button class="btn btn-outline-primary" onclick="showTab('incomeTab')">ખેડૂતનું કામ (આવક)</button>
+            <button class="btn btn-outline-danger" onclick="showTab('expenseTab')">ખર્ચ</button>
+        </div>
+
+        <div id="incomeTab" class="tab-content active">
+            <h5>આવક ઉમેરો</h5>
+            <div class="row g-2 mb-3">
+                <div class="col-md-2"><input type="date" id="date" class="form-control"></div>
+                <div class="col-md-3"><input type="text" id="farmerName" class="form-control" placeholder="ખેડૂતનું નામ"></div>
+                <div class="col-md-2"><input type="number" id="total" class="form-control" placeholder="કુલ ભાડું"></div>
+                <div class="col-md-2"><input type="number" id="advance" class="form-control" placeholder="એડવાન્સ"></div>
+                <div class="col-md-2"><button class="btn btn-success w-100" onclick="addEntry('income')">ઉમેરો</button></div>
+            </div>
+            <table class="table table-bordered">
+                <thead><tr><th>તારીખ</th><th>ખેડૂત</th><th>કુલ</th><th>એડવાન્સ</th><th>બાકી</th><th>WhatsApp</th><th>Action</th></tr></thead>
+                <tbody id="incomeBody"></tbody>
+            </table>
+        </div>
+
+        <div id="expenseTab" class="tab-content">
+            <h5>ખર્ચ ઉમેરો</h5>
+            <div class="row g-2 mb-3">
+                <div class="col-md-2"><input type="date" id="expDate" class="form-control"></div>
+                <div class="col-md-6"><input type="text" id="expName" class="form-control" placeholder="ખર્ચનું નામ"></div>
+                <div class="col-md-2"><input type="number" id="expAmount" class="form-control" placeholder="રકમ"></div>
+                <div class="col-md-2"><button class="btn btn-danger w-100" onclick="addEntry('expense')">ઉમેરો</button></div>
+            </div>
+            <table class="table table-bordered">
+                <thead><tr><th>તારીખ</th><th>ખર્ચનું નામ</th><th>રકમ</th><th>Action</th></tr></thead>
+                <tbody id="expenseBody"></tbody>
+            </table>
+        </div>
+
+        <button class="btn btn-dark mt-4" onclick="downloadPDF()">PDF ડાઉનલોડ</button>
+    </div>
+
+    <footer class="text-center mt-5"><p>Created with ❤️ by <strong>Gajendrasinh Ataliya</strong></p></footer>
+
+    <script>
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        function addEntry(type) {
+            let data = JSON.parse(localStorage.getItem('tractorData') || '[]');
+            let entry = (type === 'income') ? 
+                { id: Date.now(), type, date: document.getElementById('date').value, name: document.getElementById('farmerName').value, total: document.getElementById('total').value, advance: document.getElementById('advance').value, pending: document.getElementById('total').value - document.getElementById('advance').value } :
+                { id: Date.now(), type, date: document.getElementById('expDate').value, name: document.getElementById('expName').value, amount: document.getElementById('expAmount').value };
+            data.push(entry);
+            localStorage.setItem('tractorData', JSON.stringify(data));
+            loadData();
+        }
+
+        function deleteEntry(id) {
+            let data = JSON.parse(localStorage.getItem('tractorData') || '[]');
+            data = data.filter(item => item.id !== id);
+            localStorage.setItem('tractorData', JSON.stringify(data));
+            loadData();
+        }
+
+        function loadData() {
+            let data = JSON.parse(localStorage.getItem('tractorData') || '[]');
+            document.getElementById('incomeBody').innerHTML = '';
+            document.getElementById('expenseBody').innerHTML = '';
+            data.forEach(item => {
+                if(item.type === 'income') {
+                    document.getElementById('incomeBody').innerHTML += `<tr><td>${item.date}</td><td>${item.name}</td><td>${item.total}</td><td>${item.advance}</td><td>${item.pending}</td><td><button class="btn btn-sm btn-primary" onclick="window.open('https://wa.me/?text=બાકી ભાડું: ₹${item.pending}')">Msg</button></td><td><button class="btn btn-sm btn-danger" onclick="deleteEntry(${item.id})">Delete</button></td></tr>`;
+                } else {
+                    document.getElementById('expenseBody').innerHTML += `<tr><td>${item.date}</td><td>${item.name}</td><td>${item.amount}</td><td><button class="btn btn-sm btn-danger" onclick="deleteEntry(${item.id})">Delete</button></td></tr>`;
+                }
+            });
+        }
+
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text("Gajendrasinh Ataliya - Tractor Accounts", 10, 10);
+            doc.autoTable({ html: '.table', startY: 20 });
+            doc.save('Tractor_Report.pdf');
+        }
+        window.onload = loadData;
+    </script>
+</body>
+</html>
